@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driver.js Guided Tour PoC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.6/dist/driver.css" />
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fbff;
+      --text: #0f172a;
+      --muted: #475569;
+      --line: #dbe4ef;
+      --accent: #0ea5e9;
+      --accent-2: #14b8a6;
+      --shadow: 0 20px 45px -28px rgba(15, 23, 42, 0.36);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(20, 184, 166, 0.2), transparent 38%),
+        radial-gradient(circle at 88% 6%, rgba(14, 165, 233, 0.2), transparent 36%),
+        linear-gradient(180deg, #eff4fb 0%, #f6f8fc 48%, #ecf2f9 100%);
+      padding: 32px 22px 42px;
+    }
+
+    .workspace {
+      max-width: 1150px;
+      margin: 0 auto;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), #ffffff);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .workspace-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(248, 251, 255, 0.95), rgba(255, 255, 255, 0.95));
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: clamp(1.1rem, 2.8vw, 1.5rem);
+      letter-spacing: 0.02em;
+    }
+
+    .title-block p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    #start-tour {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #f8fafc;
+      background: linear-gradient(120deg, var(--accent), #0284c7 58%, #0f766e);
+      box-shadow: 0 12px 28px -14px rgba(2, 132, 199, 0.9);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    #start-tour:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 30px -14px rgba(2, 132, 199, 1);
+      filter: saturate(1.1);
+    }
+
+    #start-tour:active {
+      transform: translateY(0);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: minmax(240px, 1fr) minmax(320px, 1.2fr) minmax(260px, 1fr);
+      gap: 18px;
+      padding: 22px;
+      align-items: start;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 12px 30px -22px rgba(15, 23, 42, 0.45);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-alt);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .chip {
+      font-size: 0.75rem;
+      color: #0f172a;
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(14, 165, 233, 0.3);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-weight: 600;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .model-select {
+      width: 100%;
+      border: 1px solid #c9d6e5;
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: #0f172a;
+      background: #f8fbff;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .meta-list {
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 0.86rem;
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      display: inline-block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #1e293b;
+      font-size: 0.9rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 200px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid #c9d6e5;
+      padding: 12px;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: #0f172a;
+      background: #f8fbff;
+    }
+
+    .chat-stream {
+      display: grid;
+      gap: 10px;
+    }
+
+    .chat-bubble {
+      max-width: 90%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      border: 1px solid transparent;
+    }
+
+    .chat-bubble.user {
+      margin-left: auto;
+      background: #e0f2fe;
+      border-color: #bae6fd;
+      color: #0c4a6e;
+    }
+
+    .chat-bubble.ai {
+      background: #ecfeff;
+      border-color: #a5f3fc;
+      color: #164e63;
+    }
+
+    .chat-input {
+      margin-top: 14px;
+      border: 1px solid #c9d6e5;
+      border-radius: 10px;
+      padding: 10px;
+      color: #64748b;
+      font-size: 0.86rem;
+      background: #f8fbff;
+    }
+
+    .driver-popover.custom-driver-popover {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 12px;
+      box-shadow: 0 28px 60px -34px rgba(2, 6, 23, 0.95);
+      max-width: 320px;
+    }
+
+    .driver-popover.custom-driver-popover .driver-popover-title {
+      color: #f8fafc;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .driver-popover.custom-driver-popover .driver-popover-description {
+      color: #cbd5e1;
+      line-height: 1.4;
+      font-size: 0.9rem;
+    }
+
+    .driver-popover.custom-driver-popover .driver-popover-arrow-side-left.driver-popover-arrow {
+      border-left-color: #0f172a;
+    }
+
+    .driver-popover.custom-driver-popover .driver-popover-arrow-side-right.driver-popover-arrow {
+      border-right-color: #0f172a;
+    }
+
+    .driver-popover.custom-driver-popover .driver-popover-arrow-side-top.driver-popover-arrow {
+      border-top-color: #0f172a;
+    }
+
+    .driver-popover.custom-driver-popover .driver-popover-arrow-side-bottom.driver-popover-arrow {
+      border-bottom-color: #0f172a;
+    }
+
+    .driver-popover.custom-driver-popover .driver-popover-prev-btn,
+    .driver-popover.custom-driver-popover .driver-popover-next-btn,
+    .driver-popover.custom-driver-popover .driver-popover-close-btn {
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 7px 10px;
+      text-shadow: none;
+      font-size: 0.82rem;
+    }
+
+    .driver-popover.custom-driver-popover .driver-popover-next-btn {
+      background: linear-gradient(120deg, #0ea5e9, #0f766e);
+      border-color: rgba(14, 165, 233, 0.65);
+      color: #f8fafc;
+    }
+
+    @media (max-width: 980px) {
+      .board {
+        grid-template-columns: 1fr;
+      }
+
+      textarea {
+        min-height: 150px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="workspace" aria-label="AI Tool Workspace">
+    <header class="workspace-header">
+      <div class="title-block">
+        <h1>Visual AI Workspace Prototype</h1>
+        <p>Explore the model selection, prompt design, and chat test flow in one guided path.</p>
+      </div>
+      <button id="start-tour" type="button">Start Interactive Tour</button>
+    </header>
+
+    <section class="board">
+      <article class="card" id="llm-selector-node">
+        <div class="card-header">
+          <h2 class="card-title">Model Selector</h2>
+          <span class="chip">Node 01</span>
+        </div>
+        <div class="card-body">
+          <select class="model-select" aria-label="Model Selector">
+            <option>GPT-4.1 Turbo</option>
+            <option>Claude Sonnet</option>
+            <option>Mistral Large</option>
+            <option>Llama 3 Instruct</option>
+          </select>
+          <ul class="meta-list">
+            <li>Temperature: 0.4</li>
+            <li>Max Tokens: 2048</li>
+            <li>Fallback Enabled: Yes</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card" id="prompt-template-input">
+        <div class="card-header">
+          <h2 class="card-title">Prompt Editor</h2>
+          <span class="chip">Node 02</span>
+        </div>
+        <div class="card-body">
+          <label for="system-prompt">System Prompt</label>
+          <textarea id="system-prompt" aria-label="System Prompt">You are a concise, practical AI assistant.
+Summarize user intent in one sentence, then provide a clear action plan.
+Prioritize safe output and avoid unsupported claims.</textarea>
+        </div>
+      </article>
+
+      <article class="card" id="test-chat-window">
+        <div class="card-header">
+          <h2 class="card-title">Chat Test Window</h2>
+          <span class="chip">Node 03</span>
+        </div>
+        <div class="card-body">
+          <div class="chat-stream">
+            <div class="chat-bubble user">Generate a launch checklist for our onboarding bot.</div>
+            <div class="chat-bubble ai">Absolutely. I will include model guardrails, prompt templates, and QA test prompts.</div>
+            <div class="chat-bubble user">Keep it under 8 items and include rollback steps.</div>
+            <div class="chat-bubble ai">Done. Here is a concise checklist with release and rollback controls.</div>
+          </div>
+          <div class="chat-input">Type a test message...</div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.6/dist/driver.js.iife.js"></script>
+  <script>
+    const startButton = document.getElementById("start-tour");
+
+    const tour = window.driver.js.driver({
+      animate: true,
+      smoothScroll: true,
+      allowClose: true,
+      overlayColor: "rgba(15, 23, 42, 0.78)",
+      stagePadding: 8,
+      popoverClass: "custom-driver-popover",
+      showProgress: true,
+      nextBtnText: "Next ->",
+      prevBtnText: "<- Back",
+      doneBtnText: "Finish Tour",
+      steps: [
+        {
+          element: "#llm-selector-node",
+          popover: {
+            title: "Step 1: Pick a Model",
+            description: "This selector controls which LLM powers the flow. In production, this is where capability and cost choices begin.",
+            side: "bottom",
+            align: "start"
+          }
+        },
+        {
+          element: "#prompt-template-input",
+          popover: {
+            title: "Step 2: Define System Prompt",
+            description: "Set the behavioral contract for the assistant. This template guides output style, structure, and safety boundaries.",
+            side: "left",
+            align: "start"
+          }
+        },
+        {
+          element: "#test-chat-window",
+          popover: {
+            title: "Step 3: Validate in Chat",
+            description: "Use this test window to quickly evaluate tone, relevance, and instruction-following before shipping.",
+            side: "top",
+            align: "center"
+          }
+        }
+      ]
+    });
+
+    startButton.addEventListener("click", () => {
+      tour.drive();
+    });
+  </script>
+</body>
+</html>
